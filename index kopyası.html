@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Finans">
+    <meta name="theme-color" content="#121212">
+    <title>Minimal Finans</title>
+    <!-- Bootstrap 5 CSS (CDN) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons (CDN) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        /* Özelleştirilmiş Renk Paleti ve Stil (xBudget esintisi) */
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #f0f0f0;
+            --text-muted: #888888;
+            --accent-green: #4ade80; /* Soft yeşil */
+            --accent-red: #f87171;   /* Soft kırmızı */
+            --border-color: #333333;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            padding-bottom: calc(80px + env(safe-area-inset-bottom)); /* Alt boşluk + safe area */
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            margin-bottom: 1rem;
+        }
+
+        .card-header {
+            border-bottom: 1px solid var(--border-color);
+            background: transparent;
+            font-weight: 600;
+        }
+
+        /* Dokunmatik ekranlar için büyük input ve butonlar */
+        .form-control, .form-select, .btn {
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            font-size: 1.1rem;
+            background-color: #2a2a2a;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: #333;
+            border-color: var(--text-muted);
+            color: var(--text-main);
+            box-shadow: none;
+        }
+
+        .btn-primary {
+            background-color: #ffffff;
+            color: #000000;
+            border: none;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover, .btn-primary:active {
+            background-color: #e0e0e0;
+            color: #000;
+        }
+
+        .text-income { color: var(--accent-green) !important; }
+        .text-expense { color: var(--accent-red) !important; }
+
+        .summary-title {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .summary-amount {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .list-group-item {
+            background-color: transparent;
+            border-color: var(--border-color);
+            color: var(--text-main);
+            padding: 1rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* iOS Bottom Tab Bar Tasarımı */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(30, 30, 30, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            padding-bottom: env(safe-area-inset-bottom);
+            z-index: 1000;
+        }
+        .bottom-nav .nav-link {
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem 0;
+            font-size: 0.7rem;
+            border-radius: 0;
+            margin: 0;
+            flex: 1;
+            border: none;
+        }
+        .bottom-nav .nav-link i {
+            font-size: 1.4rem;
+            margin-bottom: 2px;
+        }
+        .bottom-nav .nav-link.active {
+            color: var(--text-main);
+            background: transparent;
+        }
+
+        /* Genel Container ayarlaması (Mobil görünüm odaklı max genişlik) */
+        /* Takvim Stilleri */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            text-align: center;
+        }
+        .calendar-header {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            border-radius: 8px;
+            background-color: #2a2a2a;
+            cursor: pointer;
+            font-size: 0.9rem;
+            padding-top: 5px;
+            position: relative;
+        }
+        .calendar-day:hover {
+            background-color: #333;
+        }
+        .calendar-day.active {
+            border: 2px solid var(--text-main);
+        }
+        .calendar-day.other-month {
+            opacity: 0.3;
+        }
+        .calendar-day .day-dots {
+            display: flex;
+            gap: 2px;
+            margin-top: 4px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 80%;
+        }
+        .calendar-day .dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+        }
+        .dot-income { background-color: var(--accent-green); }
+        .dot-expense { background-color: var(--accent-red); }
+
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: calc(1rem + env(safe-area-inset-top)) 1rem 1rem 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Header & Ay Filtresi (Kompakt Tasarım) -->
+    <div class="d-flex justify-content-between align-items-center mb-3 pt-2">
+        <h3 class="m-0 fw-bold">Finans<span style="color: var(--text-muted)">.</span></h3>
+        <input type="month" id="monthFilter" class="form-control form-control-sm text-center fw-bold bg-transparent border-0 w-auto px-0 m-0" style="color: var(--text-main); font-size: 1.1rem;">
+        <button id="btnExportCSV" class="btn btn-sm btn-outline-light rounded-pill px-2">
+            <i class="bi bi-download"></i> CSV
+        </button>
+    </div>
+
+    <!-- Sekme İçerikleri -->
+    <div class="tab-content" id="appTabsContent">
+        
+        <!-- Ekleme Paneli -->
+        <div class="tab-pane fade" id="add" role="tabpanel">
+            <div class="card">
+                <div class="card-body">
+                    <form id="transactionForm">
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">Tip</label>
+                            <div class="d-flex gap-2">
+                                <input type="radio" class="btn-check" name="type" id="typeExpense" value="expense" checked>
+                                <label class="btn btn-outline-danger w-100 rounded-pill" for="typeExpense">Gider</label>
+
+                                <input type="radio" class="btn-check" name="type" id="typeIncome" value="income">
+                                <label class="btn btn-outline-success w-100 rounded-pill" for="typeIncome">Gelir</label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">Tutar (₺)</label>
+                            <input type="number" id="amount" class="form-control form-control-lg fs-1 fw-bold text-center" placeholder="0" inputmode="decimal" step="0.01" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">Kategori</label>
+                            <select id="category" class="form-select" required>
+                                <!-- JavaScript ile doldurulacak -->
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-muted small">Tarih</label>
+                            <input type="date" id="date" class="form-control" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-3 fs-5">Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Takvim Paneli -->
+        <div class="tab-pane fade" id="calendar" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <button class="btn btn-outline-secondary btn-sm" id="prevMonthBtn"><i class="bi bi-chevron-left"></i></button>
+                <h5 class="fw-bold mb-0" id="calendarMonthLabel"></h5>
+                <button class="btn btn-outline-secondary btn-sm" id="nextMonthBtn"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <div class="card border-0 bg-transparent mb-4">
+                <div class="calendar-grid" id="calendarGrid">
+                    <!-- JavaScript ile doldurulacak -->
+                </div>
+            </div>
+            <div>
+                <h6 class="fw-bold mb-3" id="selectedDateLabel">Seçili Günün İşlemleri</h6>
+                <div class="card border-0 bg-transparent">
+                    <ul class="list-group list-group-flush" id="calendarTransactionList">
+                        <li class="list-group-item text-muted justify-content-center border-0">Gün seçin...</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kategori Özeti Paneli -->
+        <div class="tab-pane fade" id="summary" role="tabpanel">
+            <h5 class="fw-bold mb-3 text-expense border-bottom border-secondary pb-2">Giderler</h5>
+            <div class="card border-0 bg-transparent mb-4">
+                <ul class="list-group list-group-flush" id="expenseSummaryList">
+                    <!-- JavaScript ile doldurulacak -->
+                </ul>
+            </div>
+            
+            <h5 class="fw-bold mb-3 text-income border-bottom border-secondary pb-2">Gelirler</h5>
+            <div class="card border-0 bg-transparent">
+                <ul class="list-group list-group-flush" id="incomeSummaryList">
+                    <!-- JavaScript ile doldurulacak -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- Ana Sayfa Paneli (Özet ve Geçmiş) -->
+        <div class="tab-pane fade show active" id="home" role="tabpanel">
+            <!-- Özet Kartları -->
+            <div class="row g-2 mb-4">
+                <div class="col-6">
+                    <div class="card h-100 border-0" style="background-color: rgba(74, 222, 128, 0.1);">
+                        <div class="card-body text-center p-3">
+                            <div class="summary-title mb-1" style="font-size: 0.8rem;">Gelir</div>
+                            <div id="totalIncome" class="fs-4 fw-bold text-income">₺0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="card h-100 border-0" style="background-color: rgba(248, 113, 113, 0.1);">
+                        <div class="card-body text-center p-3">
+                            <div class="summary-title mb-1" style="font-size: 0.8rem;">Gider</div>
+                            <div id="totalExpense" class="fs-4 fw-bold text-expense">₺0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 mt-2">
+                    <div class="text-center">
+                        <div class="summary-title" style="font-size: 0.8rem;">Net Durum</div>
+                        <div id="netAmount" class="fs-2 fw-bold">₺0</div>
+                    </div>
+                </div>
+            </div>
+
+            <h5 class="fw-bold mb-3">Son İşlemler</h5>
+            <div class="card border-0 bg-transparent">
+                <ul class="list-group list-group-flush" id="transactionList">
+                    <!-- JavaScript ile doldurulacak -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- Kategori Yönetimi (Ayarlar) Paneli -->
+        <div class="tab-pane fade" id="settings" role="tabpanel">
+            <div class="card">
+                <div class="card-header">Yeni Kategori Ekle</div>
+                <div class="card-body">
+                    <form id="categoryForm">
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">Tip</label>
+                            <select id="newCategoryType" class="form-select mb-3">
+                                <option value="expense">Gider</option>
+                                <option value="income">Gelir</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">Kategori Adı</label>
+                            <input type="text" id="newCategoryName" class="form-control" required placeholder="Örn: Abonelikler">
+                        </div>
+                        <button type="submit" class="btn btn-outline-light w-100">Kategori Ekle</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-4 border-0 bg-transparent">
+                <h6 class="text-muted mb-3">Mevcut Kategoriler</h6>
+                <div class="row">
+                    <div class="col-6">
+                        <div class="text-income small mb-2 border-bottom border-secondary pb-1">Gelirler</div>
+                        <ul class="list-unstyled small text-muted" id="manageIncomeCategories"></ul>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-expense small mb-2 border-bottom border-secondary pb-1">Giderler</div>
+                        <ul class="list-unstyled small text-muted" id="manageExpenseCategories"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- iOS Bottom Tab Bar -->
+<nav class="bottom-nav nav" id="appTabs" role="tablist">
+    <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#home" type="button" role="tab">
+        <i class="bi bi-house-door"></i>
+        <span>Ana Sayfa</span>
+    </button>
+    <button class="nav-link" id="add-tab" data-bs-toggle="tab" data-bs-target="#add" type="button" role="tab">
+        <i class="bi bi-plus-circle"></i>
+        <span>Ekle</span>
+    </button>
+    <button class="nav-link" id="calendar-tab" data-bs-toggle="tab" data-bs-target="#calendar" type="button" role="tab">
+        <i class="bi bi-calendar3"></i>
+        <span>Takvim</span>
+    </button>
+    <button class="nav-link" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary" type="button" role="tab">
+        <i class="bi bi-pie-chart"></i>
+        <span>Kategori</span>
+    </button>
+    <button class="nav-link" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings" type="button" role="tab">
+        <i class="bi bi-gear"></i>
+        <span>Ayarlar</span>
+    </button>
+</nav>
+
+<!-- Bootstrap 5 JS (CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Uygulama Mantığı (Vanilla JS) -->
+<script>
+    /**
+     * Veri Yapısı ve Başlangıç Ayarları
+     */
+    const defaultCategories = {
+        income: ['Maaş', 'Yatırım', 'Ek Gelir', 'Harçlık'],
+        expense: ['Market', 'Kira', 'Fatura', 'Ulaşım', 'Eğlence', 'Sağlık', 'Dışarıda Yemek']
+    };
+
+    // localStorage'dan verileri çek veya varsayılanları kullan
+    let appData = JSON.parse(localStorage.getItem('minimalFinanceData')) || {
+        transactions: [],
+        categories: defaultCategories
+    };
+
+    // DOM Elementleri
+    const formTransaction = document.getElementById('transactionForm');
+    const inputAmount = document.getElementById('amount');
+    const selectCategory = document.getElementById('category');
+    const inputDate = document.getElementById('date');
+    const typeRadios = document.getElementsByName('type');
+    const inputMonthFilter = document.getElementById('monthFilter');
+    
+    // Özet Elementleri
+    const elTotalIncome = document.getElementById('totalIncome');
+    const elTotalExpense = document.getElementById('totalExpense');
+    const elNetAmount = document.getElementById('netAmount');
+    const elExpenseSummaryList = document.getElementById('expenseSummaryList');
+    const elIncomeSummaryList = document.getElementById('incomeSummaryList');
+    const elTransactionList = document.getElementById('transactionList');
+
+    // Takvim Elementleri
+    const elCalendarGrid = document.getElementById('calendarGrid');
+    const elCalendarMonthLabel = document.getElementById('calendarMonthLabel');
+    const elCalendarTransactionList = document.getElementById('calendarTransactionList');
+    const elSelectedDateLabel = document.getElementById('selectedDateLabel');
+    const btnPrevMonth = document.getElementById('prevMonthBtn');
+    const btnNextMonth = document.getElementById('nextMonthBtn');
+    let selectedCalendarDate = null;
+
+    // Kategori Yönetimi Elementleri
+    const formCategory = document.getElementById('categoryForm');
+    const elManageIncCat = document.getElementById('manageIncomeCategories');
+    const elManageExpCat = document.getElementById('manageExpenseCategories');
+
+    // Para Formatlayıcı (TRY)
+    const formatter = new Intl.NumberFormat('tr-TR', {
+        style: 'currency',
+        currency: 'TRY',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+    });
+
+    /**
+     * Başlatma (Init) Fonksiyonu
+     */
+    function init() {
+        // Tarih seçiciyi bugüne ayarla
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        
+        inputDate.value = `${yyyy}-${mm}-${dd}`;
+        
+        // Ay filtresini mevcut aya ayarla
+        inputMonthFilter.value = `${yyyy}-${mm}`;
+
+        // Event Listener'lar
+        formTransaction.addEventListener('submit', addTransaction);
+        formCategory.addEventListener('submit', addCategory);
+        inputMonthFilter.addEventListener('change', updateUI);
+        document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
+        btnPrevMonth.addEventListener('click', () => navigateMonth(-1));
+        btnNextMonth.addEventListener('click', () => navigateMonth(1));
+        
+        // Tip (Gelir/Gider) değiştiğinde kategori listesini güncelle
+        typeRadios.forEach(radio => {
+            radio.addEventListener('change', populateCategories);
+        });
+
+        // UI'ı ilk kez oluştur
+        populateCategories();
+        updateUI();
+        renderManageCategories();
+    }
+
+    /**
+     * Verileri Kaydetme
+     */
+    function saveData() {
+        localStorage.setItem('minimalFinanceData', JSON.stringify(appData));
+    }
+
+    /**
+     * Seçili Tipe Göre Kategori Select Box'ını Doldurur
+     */
+    function populateCategories() {
+        const selectedType = document.querySelector('input[name="type"]:checked').value;
+        const categories = appData.categories[selectedType] || [];
+        
+        selectCategory.innerHTML = '<option value="" disabled selected>Kategori Seçin</option>';
+        categories.sort().forEach(cat => {
+            const option = document.createElement('option');
+            option.value = cat;
+            option.textContent = cat;
+            selectCategory.appendChild(option);
+        });
+    }
+
+    /**
+     * Yeni İşlem Ekleme
+     */
+    function addTransaction(e) {
+        e.preventDefault();
+
+        const type = document.querySelector('input[name="type"]:checked').value;
+        const amount = parseFloat(inputAmount.value);
+        const category = selectCategory.value;
+        const date = inputDate.value;
+
+        if (isNaN(amount) || amount <= 0 || !category || !date) {
+            alert('Lütfen geçerli bilgiler girin.');
+            return;
+        }
+
+        const transaction = {
+            id: Date.now().toString(),
+            type,
+            amount,
+            category,
+            date
+        };
+
+        appData.transactions.push(transaction);
+        saveData();
+        
+        // Formu temizle ve arayüzü güncelle
+        inputAmount.value = '';
+        inputAmount.focus();
+        
+        // Eğer seçili ay, eklenen işlemin ayından farklıysa filtreyi güncelle
+        const transMonth = date.substring(0, 7);
+        if (inputMonthFilter.value !== transMonth) {
+            inputMonthFilter.value = transMonth;
+        }
+
+        updateUI();
+    }
+
+    /**
+     * Yeni Kategori Ekleme
+     */
+    function addCategory(e) {
+        e.preventDefault();
+        const type = document.getElementById('newCategoryType').value;
+        const name = document.getElementById('newCategoryName').value.trim();
+
+        if (name && !appData.categories[type].includes(name)) {
+            appData.categories[type].push(name);
+            saveData();
+            
+            document.getElementById('newCategoryName').value = '';
+            
+            // Eğer formda seçili tip, yeni eklenen tipe eşitse select'i güncelle
+            const currentSelectedType = document.querySelector('input[name="type"]:checked').value;
+            if(currentSelectedType === type) {
+                populateCategories();
+            }
+            
+            renderManageCategories();
+            alert('Kategori başarıyla eklendi.');
+        } else {
+            alert('Geçersiz veya zaten var olan bir kategori.');
+        }
+    }
+
+    /**
+     * Ayarlar Sekmesindeki Kategori Listesini Çizer
+     */
+    function renderManageCategories() {
+        elManageIncCat.innerHTML = '';
+        appData.categories.income.sort().forEach(c => {
+            elManageIncCat.innerHTML += `
+                <li class="d-flex justify-content-between align-items-center mb-1 pb-1 border-bottom border-dark">
+                    <span>${c}</span>
+                    <div>
+                        <button type="button" class="btn btn-sm text-primary p-0 me-2" onclick="renameCategory('income', '${c}')"><i class="bi bi-pencil"></i></button>
+                        <button type="button" class="btn btn-sm text-danger p-0" onclick="deleteCategory('income', '${c}')"><i class="bi bi-trash"></i></button>
+                    </div>
+                </li>`;
+        });
+
+        elManageExpCat.innerHTML = '';
+        appData.categories.expense.sort().forEach(c => {
+            elManageExpCat.innerHTML += `
+                <li class="d-flex justify-content-between align-items-center mb-1 pb-1 border-bottom border-dark">
+                    <span>${c}</span>
+                    <div>
+                        <button type="button" class="btn btn-sm text-primary p-0 me-2" onclick="renameCategory('expense', '${c}')"><i class="bi bi-pencil"></i></button>
+                        <button type="button" class="btn btn-sm text-danger p-0" onclick="deleteCategory('expense', '${c}')"><i class="bi bi-trash"></i></button>
+                    </div>
+                </li>`;
+        });
+    }
+
+    window.renameCategory = function(type, oldName) {
+        const newName = prompt(`"${oldName}" kategorisinin yeni adını girin:`, oldName);
+        if (newName && newName.trim() !== '' && newName !== oldName) {
+            const trimmedName = newName.trim();
+            if (appData.categories[type].includes(trimmedName)) {
+                alert('Bu isimde bir kategori zaten var.');
+                return;
+            }
+            // Kategoriyi güncelle
+            const index = appData.categories[type].indexOf(oldName);
+            if (index > -1) {
+                appData.categories[type][index] = trimmedName;
+            }
+            // İşlemlerdeki kategori adlarını da güncelle
+            appData.transactions.forEach(t => {
+                if (t.type === type && t.category === oldName) {
+                    t.category = trimmedName;
+                }
+            });
+            saveData();
+            populateCategories();
+            renderManageCategories();
+            updateUI();
+        }
+    };
+
+    window.deleteCategory = function(type, catName) {
+        const isUsed = appData.transactions.some(t => t.type === type && t.category === catName);
+        if (isUsed) {
+            if(!confirm(`"${catName}" kategorisine ait işlemler var. Yine de bu kategoriyi silmek istiyor musunuz? (Mevcut işlemlerin kategorisi silinmez, sadece listeden kalkar)`)) {
+                return;
+            }
+        } else {
+            if(!confirm(`"${catName}" kategorisini silmek istediğinize emin misiniz?`)) {
+                return;
+            }
+        }
+
+        appData.categories[type] = appData.categories[type].filter(c => c !== catName);
+        saveData();
+        populateCategories();
+        renderManageCategories();
+        updateUI();
+    };
+
+    /**
+     * İşlem Silme
+     */
+    function deleteTransaction(id) {
+        if(confirm('Bu işlemi silmek istediğinize emin misiniz?')) {
+            appData.transactions = appData.transactions.filter(t => t.id !== id);
+            saveData();
+            updateUI();
+        }
+    }
+
+    /**
+     * Ana Arayüz Güncelleme (Filtreye göre)
+     */
+    function updateUI() {
+        const selectedMonth = inputMonthFilter.value; // Format: YYYY-MM
+        
+        // İşlemleri aya göre filtrele
+        const filteredTransactions = appData.transactions.filter(t => t.date.substring(0, 7) === selectedMonth);
+        
+        // Tarihe göre azalan (yeniden eskiye) sırala
+        filteredTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        let totalInc = 0;
+        let totalExp = 0;
+        let incomeCategoryTotals = {};
+        let expenseCategoryTotals = {};
+
+        elTransactionList.innerHTML = '';
+
+        if (filteredTransactions.length === 0) {
+            elTransactionList.innerHTML = '<li class="list-group-item text-muted justify-content-center border-0">Bu ay hiç işlem yok.</li>';
+            elExpenseSummaryList.innerHTML = '<li class="list-group-item text-muted justify-content-center border-0">Veri bulunamadı.</li>';
+            elIncomeSummaryList.innerHTML = '<li class="list-group-item text-muted justify-content-center border-0">Veri bulunamadı.</li>';
+        } else {
+            filteredTransactions.forEach(t => {
+                // Toplamları hesapla
+                if (t.type === 'income') {
+                    totalInc += t.amount;
+                    incomeCategoryTotals[t.category] = (incomeCategoryTotals[t.category] || 0) + t.amount;
+                } else {
+                    totalExp += t.amount;
+                    expenseCategoryTotals[t.category] = (expenseCategoryTotals[t.category] || 0) + t.amount;
+                }
+
+                // Geçmiş listesi HTML oluştur
+                const isIncome = t.type === 'income';
+                const sign = isIncome ? '+' : '-';
+                const colorClass = isIncome ? 'text-income' : 'text-expense';
+                
+                // Tarihi formatla (Gün Ay)
+                const dateObj = new Date(t.date);
+                const dateStr = dateObj.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+
+                const li = document.createElement('li');
+                li.className = 'list-group-item px-0';
+                li.innerHTML = `
+                    <div class="d-flex flex-column">
+                        <span class="fw-bold">${t.category}</span>
+                        <span class="small text-muted">${dateStr}</span>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <span class="fw-bold ${colorClass} me-3">${sign}${formatter.format(t.amount)}</span>
+                        <button class="btn btn-sm text-muted p-0" onclick="deleteTransaction('${t.id}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                `;
+                elTransactionList.appendChild(li);
+            });
+        }
+
+        // Özet Kartlarını Güncelle
+        elTotalIncome.textContent = formatter.format(totalInc);
+        elTotalExpense.textContent = formatter.format(totalExp);
+        
+        const net = totalInc - totalExp;
+        elNetAmount.textContent = formatter.format(net);
+        // Net duruma göre renk
+        if(net > 0) elNetAmount.className = 'summary-amount text-income';
+        else if(net < 0) elNetAmount.className = 'summary-amount text-expense';
+        else elNetAmount.className = 'summary-amount text-main';
+
+        // Kategori Bazlı Özet Listesini Çiz (Sıralı olarak)
+        elExpenseSummaryList.innerHTML = '';
+        const sortedExpenseCategories = Object.keys(expenseCategoryTotals).sort((a, b) => expenseCategoryTotals[b] - expenseCategoryTotals[a]); // En çok harcanan en üstte
+        
+        if(sortedExpenseCategories.length > 0) {
+            sortedExpenseCategories.forEach(cat => {
+                const amount = expenseCategoryTotals[cat];
+                // Yüzde hesaplama
+                const percentage = totalExp > 0 ? Math.round((amount / totalExp) * 100) : 0;
+                
+                elExpenseSummaryList.innerHTML += `
+                    <li class="list-group-item px-0 border-bottom border-secondary">
+                        <div class="w-100">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>${cat} <span class="text-muted small ms-1">%${percentage}</span></span>
+                                <span class="fw-bold text-main">${formatter.format(amount)}</span>
+                            </div>
+                            <div class="progress" style="height: 4px; background-color: #333;">
+                                <div class="progress-bar bg-danger opacity-75" role="progressbar" style="width: ${percentage}%" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                    </li>
+                `;
+            });
+        } else {
+             elExpenseSummaryList.innerHTML = '<li class="list-group-item text-muted justify-content-center border-0">Harcama verisi yok.</li>';
+        }
+
+        elIncomeSummaryList.innerHTML = '';
+        const sortedIncomeCategories = Object.keys(incomeCategoryTotals).sort((a, b) => incomeCategoryTotals[b] - incomeCategoryTotals[a]); // En çok gelir getiren en üstte
+        
+        if(sortedIncomeCategories.length > 0) {
+            sortedIncomeCategories.forEach(cat => {
+                const amount = incomeCategoryTotals[cat];
+                // Yüzde hesaplama
+                const percentage = totalInc > 0 ? Math.round((amount / totalInc) * 100) : 0;
+                
+                elIncomeSummaryList.innerHTML += `
+                    <li class="list-group-item px-0 border-bottom border-secondary">
+                        <div class="w-100">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>${cat} <span class="text-muted small ms-1">%${percentage}</span></span>
+                                <span class="fw-bold text-main">${formatter.format(amount)}</span>
+                            </div>
+                            <div class="progress" style="height: 4px; background-color: #333;">
+                                <div class="progress-bar bg-success opacity-75" role="progressbar" style="width: ${percentage}%" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                    </li>
+                `;
+            });
+        } else {
+             elIncomeSummaryList.innerHTML = '<li class="list-group-item text-muted justify-content-center border-0">Gelir verisi yok.</li>';
+        }
+
+        renderCalendar();
+    }
+
+    /**
+     * Takvim Ay Navigasyonu
+     */
+    function navigateMonth(direction) {
+        const currentVal = inputMonthFilter.value; // YYYY-MM
+        if (!currentVal) return;
+        const [year, month] = currentVal.split('-').map(Number);
+        let newDate = new Date(year, month - 1 + direction, 1);
+        const newY = newDate.getFullYear();
+        const newM = String(newDate.getMonth() + 1).padStart(2, '0');
+        inputMonthFilter.value = `${newY}-${newM}`;
+        updateUI();
+    }
+
+    /**
+     * Takvimi Çiz
+     */
+    function renderCalendar() {
+        if (!elCalendarGrid) return;
+        
+        const currentVal = inputMonthFilter.value; // YYYY-MM
+        if (!currentVal) return;
+        const [year, month] = currentVal.split('-').map(Number);
+        
+        const monthNames = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+        elCalendarMonthLabel.textContent = `${monthNames[month - 1]} ${year}`;
+        
+        let html = `
+            <div class="calendar-header">Pzt</div>
+            <div class="calendar-header">Sal</div>
+            <div class="calendar-header">Çar</div>
+            <div class="calendar-header">Per</div>
+            <div class="calendar-header">Cum</div>
+            <div class="calendar-header">Cmt</div>
+            <div class="calendar-header">Paz</div>
+        `;
+        
+        const firstDay = new Date(year, month - 1, 1).getDay(); // 0 = Pazar
+        const daysInMonth = new Date(year, month, 0).getDate();
+        let startDay = firstDay === 0 ? 6 : firstDay - 1; 
+        
+        const transactionsByDate = {};
+        appData.transactions.forEach(t => {
+            if (t.date.substring(0, 7) === currentVal) {
+                if(!transactionsByDate[t.date]) transactionsByDate[t.date] = [];
+                transactionsByDate[t.date].push(t);
+            }
+        });
+
+        // Önceki ayın boş günleri
+        for (let i = 0; i < startDay; i++) {
+            html += `<div class="calendar-day other-month"></div>`;
+        }
+        
+        // Bu ayın günleri
+        for (let i = 1; i <= daysInMonth; i++) {
+            const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+            const dayTransactions = transactionsByDate[dateStr] || [];
+            
+            let dotsHtml = '<div class="day-dots">';
+            dayTransactions.slice(0, 4).forEach(t => {
+                dotsHtml += `<div class="dot ${t.type === 'income' ? 'dot-income' : 'dot-expense'}"></div>`;
+            });
+            if(dayTransactions.length > 4) dotsHtml += '<div style="font-size:8px;line-height:5px;">+</div>';
+            dotsHtml += '</div>';
+
+            const isActive = selectedCalendarDate === dateStr ? 'active' : '';
+
+            html += `
+                <div class="calendar-day ${isActive}" onclick="selectCalendarDate('${dateStr}')">
+                    ${i}
+                    ${dotsHtml}
+                </div>
+            `;
+        }
+        
+        elCalendarGrid.innerHTML = html;
+        
+        if (selectedCalendarDate && selectedCalendarDate.substring(0, 7) === currentVal) {
+            selectCalendarDate(selectedCalendarDate);
+        } else {
+            elCalendarTransactionList.innerHTML = '<li class="list-group-item text-muted justify-content-center border-0">Gün seçin...</li>';
+            elSelectedDateLabel.textContent = "Seçili Günün İşlemleri";
+        }
+    }
+
+    /**
+     * Takvimden Gün Seçimi
+     */
+    window.selectCalendarDate = function(dateStr) {
+        selectedCalendarDate = dateStr;
+        
+        document.querySelectorAll('.calendar-day').forEach(el => el.classList.remove('active'));
+        const clickedEl = Array.from(document.querySelectorAll('.calendar-day')).find(el => el.getAttribute('onclick') === `selectCalendarDate('${dateStr}')`);
+        if(clickedEl) clickedEl.classList.add('active');
+
+        const [y, m, d] = dateStr.split('-');
+        elSelectedDateLabel.textContent = `${d} ${document.getElementById('calendarMonthLabel').textContent.split(' ')[0]} İşlemleri`;
+
+        const dayTransactions = appData.transactions.filter(t => t.date === dateStr);
+        elCalendarTransactionList.innerHTML = '';
+        
+        if (dayTransactions.length === 0) {
+            elCalendarTransactionList.innerHTML = '<li class="list-group-item text-muted justify-content-center border-0">Bu günde işlem yok.</li>';
+            return;
+        }
+
+        // Yeniden eskiye doğru sırala
+        dayTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        dayTransactions.forEach(t => {
+            const isIncome = t.type === 'income';
+            const sign = isIncome ? '+' : '-';
+            const colorClass = isIncome ? 'text-income' : 'text-expense';
+
+            elCalendarTransactionList.innerHTML += `
+                <li class="list-group-item px-0">
+                    <div class="d-flex flex-column">
+                        <span class="fw-bold">${t.category}</span>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <span class="fw-bold ${colorClass}">${sign}${formatter.format(t.amount)}</span>
+                    </div>
+                </li>
+            `;
+        });
+    }
+
+    /**
+     * CSV Olarak Dışa Aktar
+     */
+    function exportToCSV() {
+        if(appData.transactions.length === 0) {
+            alert('Dışa aktarılacak veri bulunamadı.');
+            return;
+        }
+
+        let csvText = "\uFEFF"; // BOM (Türkçe karakterlerin Excel'de düzgün görünmesi için)
+        csvText += "Tarih,Tip,Kategori,Tutar\n";
+
+        const sortedT = [...appData.transactions].sort((a,b) => new Date(a.date) - new Date(b.date));
+        
+        const catTotals = {};
+
+        sortedT.forEach(t => {
+            const typeStr = t.type === 'income' ? 'Gelir' : 'Gider';
+            csvText += `${t.date},${typeStr},${t.category},${t.amount}\n`;
+            
+            const catKey = `${typeStr} - ${t.category}`;
+            catTotals[catKey] = (catTotals[catKey] || 0) + t.amount;
+        });
+        
+        csvText += "\n";
+        csvText += "Kategori Toplamlari\n";
+        csvText += "Tip - Kategori,Toplam Tutar\n";
+        for (const [key, total] of Object.entries(catTotals)) {
+            csvText += `${key},${total}\n`;
+        }
+
+        const encodedUri = "data:text/csv;charset=utf-8," + encodeURIComponent(csvText);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "finans_verileri.csv");
+        document.body.appendChild(link); // Firefox için gerekli
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // Uygulamayı başlat
+    document.addEventListener('DOMContentLoaded', init);
+
+</script>
+
+</body>
+</html>
